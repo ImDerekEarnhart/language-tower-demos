@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ORBITA — Grounded Metaphor: "the walls are closing in"</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#121826;--ink:#e6edf3;--dim:#8b98a5;
+        --line:#233046;--good:#3fb950;--bad:#f85149;--warn:#d29922;
+        --acc:#58a6ff;--ten:#ff7b72;--fs:#58a6ff}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);
+       font:14px/1.5 "Segoe UI",system-ui,sans-serif;padding:18px}
+  h1{font-size:20px;letter-spacing:.5px}
+  h1 span{color:var(--acc)}
+  .sub{color:var(--dim);font-size:12px;margin-bottom:14px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .panel{background:var(--panel);border:1px solid var(--line);
+         border-radius:10px;padding:12px;flex:1;min-width:280px}
+  .panel h2{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;
+            color:var(--dim);margin-bottom:8px}
+  button{background:#1b2436;color:var(--ink);border:1px solid var(--line);
+         border-radius:7px;padding:7px 11px;cursor:pointer;font-size:13px;
+         margin:2px}
+  button:hover{border-color:var(--acc)}
+  button.on{background:var(--acc);color:#04121f;border-color:var(--acc);
+            font-weight:600}
+  button.run{background:var(--good);color:#04120a;border-color:var(--good);
+             font-weight:700;padding:7px 20px}
+  canvas{background:#0a0d13;border:1px solid var(--line);border-radius:8px;
+         width:100%;height:190px}
+  .cap{font-size:11px;color:var(--dim);margin-top:5px;min-height:16px}
+  .meter{height:16px;background:#0a0d13;border:1px solid var(--line);
+         border-radius:8px;overflow:hidden;margin:4px 0 2px}
+  .meter>div{height:100%;transition:width .45s ease}
+  .mfs>div{background:var(--fs)} .mten>div{background:var(--ten)}
+  .mlabel{display:flex;justify-content:space-between;font-size:12px}
+  .mono{font-family:Consolas,monospace;font-size:12.5px;white-space:pre-wrap}
+  .verdict{font-weight:700;font-size:15px;margin-top:6px}
+  .LITERAL{color:var(--acc)} .METAPHOR{color:var(--ten)}
+  .DUAL{color:var(--warn)} .UNRESOLVED{color:var(--dim)}
+  .PROVISIONAL_LITERAL{color:var(--acc)} .PROVISIONAL_METAPHOR{color:var(--ten)}
+  .stat{padding:2px 0}
+  .ok{color:var(--good)} .no{color:var(--bad)} .maybe{color:var(--warn)}
+  details{margin-top:8px}
+  summary{cursor:pointer;color:var(--acc);font-size:13px}
+  .receipt{background:#0a0d13;border:1px solid var(--line);border-radius:8px;
+           padding:12px;margin-top:8px;font-family:Consolas,monospace;
+           font-size:12px;white-space:pre-wrap}
+  .hl{color:var(--good);font-weight:700}
+  .footer{color:var(--dim);font-size:11px;margin-top:10px;
+          font-family:Consolas,monospace}
+  .phi{font-size:17px;font-family:Consolas,monospace;color:var(--ink);
+       padding:6px 0}
+  .phi b{color:var(--ten)}
+  .phi i{color:var(--fs);font-style:normal}
+</style>
+</head>
+<body>
+<h1>ORBITA <span>·</span> Grounded Metaphor <span class="mono">— every claim carries a receipt</span></h1>
+<div class="sub">The system simulates the walls, measures what changes, maps that structure onto an internal
+variable, and shows exactly where proof ends and interpretation begins.</div>
+
+<div class="row">
+  <div class="panel" style="flex:1.4">
+    <h2>Sentence</h2>
+    <div id="sentBtns"></div>
+    <h2 style="margin-top:10px">World (what sensors actually measure)</h2>
+    <button data-w="moving">walls physically moving in</button>
+    <button data-w="static">walls stationary</button>
+    <button data-w="expanding">walls moving apart</button>
+    <h2 style="margin-top:10px">Preceding discourse</h2>
+    <button data-d="trap">"we activated the trap mechanism…"</button>
+    <button data-d="deadline">"bills due… deadline tomorrow… i feel trapped"</button>
+    <button data-d="neutral">"the sky is wide today…"</button>
+    <div style="margin-top:12px"><button class="run" id="run">▶ interpret</button></div>
+  </div>
+  <div class="panel" style="flex:1.6">
+    <h2>Interpretation under test — falsification tournament</h2>
+    <div class="mono" id="tourney">select a sentence, world, and discourse, then ▶</div>
+    <div class="verdict" id="verdict"></div>
+    <div class="mono" id="clarify" style="color:var(--warn)"></div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="panel">
+    <h2>Real world <span style="color:var(--dim)">(measured)</span></h2>
+    <canvas id="cReal" width="560" height="190"></canvas>
+    <div class="cap" id="capReal"></div>
+  </div>
+  <div class="panel">
+    <h2>Imagined source schema <span style="color:var(--dim)">(the structure used to understand)</span></h2>
+    <canvas id="cSchema" width="560" height="190"></canvas>
+    <div class="cap" id="capSchema"></div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="panel">
+    <h2>Compiled meaning — the morphism</h2>
+    <div class="phi">φ(<i>free_space</i>) = 4095 − <i>free_space</i> = <b>tension</b></div>
+    <div class="mlabel"><span>free_space</span><span id="vfs">—</span></div>
+    <div class="meter mfs"><div id="mfs" style="width:0%"></div></div>
+    <div class="mlabel"><span>tension</span><span id="vten">—</span></div>
+    <div class="meter mten"><div id="mten" style="width:0%"></div></div>
+    <div class="cap" id="capPhi"></div>
+  </div>
+  <div class="panel">
+    <h2>Receipt</h2>
+    <details open><summary>show the proof trail</summary>
+      <div class="receipt" id="receipt">—</div>
+    </details>
+  </div>
+</div>
+
+<div class="footer" id="foot"></div>
+
+<script>
+const DATA = {"worlds": {"moving": [2200, 2016, 1840, 1672, 1512, 1360, 1216, 1080, 952, 832, 720, 616, 520, 432, 352, 280, 234, 192, 154, 130], "static": [2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491], "expanding": [2756, 2970, 3135, 3304, 3420, 3538, 3658, 3780, 3843, 3906, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969]}, "discourse": {"trap": ["we activated the trap mechanism", "the side panels are moving"], "deadline": ["i have three bills due and my deadline is tomorrow", "i feel trapped and overwhelmed by the pressure"], "neutral": ["the sky is wide today", "we walked around town"]}, "sentences": ["the walls are closing in", "the walls are moving apart", "the walls are staying still"], "results": {"the walls are closing in|moving|trap": {"sentence": "the walls are closing in", "asserted_direction": "DECREASING", "world_direction": "DECREASING", "evidence": {"literal": 1.0, "metaphorical": 0.0}, "decision": "LITERAL", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "literal_reading": {"measured_free_space": [2200, 2016, 1840, 1672, 1512, 1360, 1216, 1080, 952, 832, 720, 616, 520, 432, 352, 280, 234, 192, 154, 130]}}, "the walls are closing in|moving|deadline": {"sentence": "the walls are closing in", "asserted_direction": "DECREASING", "world_direction": "DECREASING", "evidence": {"literal": 1.0, "metaphorical": 1.0}, "decision": "DUAL", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "evoked_fs_trajectory": [2200, 2016, 1840, 1672, 1512, 1360, 1216, 1080, 952, 832, 720, 616, 520, 432, 352, 280, 234, 192, 154, 130], "tension_trajectory": [1895, 2079, 2255, 2423, 2583, 2735, 2879, 3015, 3143, 3263, 3375, 3479, 3575, 3663, 3743, 3815, 3861, 3903, 3941, 3965], "literal_reading": {"measured_free_space": [2200, 2016, 1840, 1672, 1512, 1360, 1216, 1080, 952, 832, 720, 616, 520, 432, 352, 280, 234, 192, 154, 130]}}, "the walls are closing in|moving|neutral": {"sentence": "the walls are closing in", "asserted_direction": "DECREASING", "world_direction": "DECREASING", "evidence": {"literal": 1.0, "metaphorical": 0.0}, "decision": "LITERAL", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "literal_reading": {"measured_free_space": [2200, 2016, 1840, 1672, 1512, 1360, 1216, 1080, 952, 832, 720, 616, 520, 432, 352, 280, 234, 192, 154, 130]}}, "the walls are closing in|static|trap": {"sentence": "the walls are closing in", "asserted_direction": "DECREASING", "world_direction": "CONSTANT", "evidence": {"literal": 0.0, "metaphorical": 0.0}, "decision": "UNRESOLVED", "confidence": 0.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "clarification_question": "do you mean the physical walls are moving, or that you feel increasingly trapped or overwhelmed?"}, "the walls are closing in|static|deadline": {"sentence": "the walls are closing in", "asserted_direction": "DECREASING", "world_direction": "CONSTANT", "evidence": {"literal": 0.0, "metaphorical": 1.0}, "decision": "METAPHOR", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "evoked_fs_trajectory": [4095, 3413, 2731, 2049, 1367, 685, 3], "tension_trajectory": [0, 682, 1364, 2046, 2728, 3410, 4092]}, "the walls are closing in|static|neutral": {"sentence": "the walls are closing in", "asserted_direction": "DECREASING", "world_direction": "CONSTANT", "evidence": {"literal": 0.0, "metaphorical": 0.0}, "decision": "UNRESOLVED", "confidence": 0.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "clarification_question": "do you mean the physical walls are moving, or that you feel increasingly trapped or overwhelmed?"}, "the walls are closing in|expanding|trap": {"sentence": "the walls are closing in", "asserted_direction": "DECREASING", "world_direction": "MIXED", "evidence": {"literal": 0.5, "metaphorical": 0.0}, "decision": "PROVISIONAL_LITERAL", "confidence": 0.5, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "literal_reading": {"measured_free_space": [2756, 2970, 3135, 3304, 3420, 3538, 3658, 3780, 3843, 3906, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969]}}, "the walls are closing in|expanding|deadline": {"sentence": "the walls are closing in", "asserted_direction": "DECREASING", "world_direction": "MIXED", "evidence": {"literal": 0.5, "metaphorical": 1.0}, "decision": "METAPHOR", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "evoked_fs_trajectory": [4095, 3413, 2731, 2049, 1367, 685, 3], "tension_trajectory": [0, 682, 1364, 2046, 2728, 3410, 4092]}, "the walls are closing in|expanding|neutral": {"sentence": "the walls are closing in", "asserted_direction": "DECREASING", "world_direction": "MIXED", "evidence": {"literal": 0.5, "metaphorical": 0.0}, "decision": "PROVISIONAL_LITERAL", "confidence": 0.5, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "literal_reading": {"measured_free_space": [2756, 2970, 3135, 3304, 3420, 3538, 3658, 3780, 3843, 3906, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969]}}, "the walls are moving apart|moving|trap": {"sentence": "the walls are moving apart", "asserted_direction": "INCREASING", "world_direction": "DECREASING", "evidence": {"literal": 0.0, "metaphorical": 0.0}, "decision": "UNRESOLVED", "confidence": 0.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "clarification_question": "do you mean the physical walls are moving, or that you feel increasingly trapped or overwhelmed?"}, "the walls are moving apart|moving|deadline": {"sentence": "the walls are moving apart", "asserted_direction": "INCREASING", "world_direction": "DECREASING", "evidence": {"literal": 0.0, "metaphorical": 1.0}, "decision": "METAPHOR", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "evoked_fs_trajectory": [3, 685, 1367, 2049, 2731, 3413, 4095], "tension_trajectory": [4092, 3410, 2728, 2046, 1364, 682, 0]}, "the walls are moving apart|moving|neutral": {"sentence": "the walls are moving apart", "asserted_direction": "INCREASING", "world_direction": "DECREASING", "evidence": {"literal": 0.0, "metaphorical": 0.0}, "decision": "UNRESOLVED", "confidence": 0.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "clarification_question": "do you mean the physical walls are moving, or that you feel increasingly trapped or overwhelmed?"}, "the walls are moving apart|static|trap": {"sentence": "the walls are moving apart", "asserted_direction": "INCREASING", "world_direction": "CONSTANT", "evidence": {"literal": 0.0, "metaphorical": 0.0}, "decision": "UNRESOLVED", "confidence": 0.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "clarification_question": "do you mean the physical walls are moving, or that you feel increasingly trapped or overwhelmed?"}, "the walls are moving apart|static|deadline": {"sentence": "the walls are moving apart", "asserted_direction": "INCREASING", "world_direction": "CONSTANT", "evidence": {"literal": 0.0, "metaphorical": 1.0}, "decision": "METAPHOR", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "evoked_fs_trajectory": [3, 685, 1367, 2049, 2731, 3413, 4095], "tension_trajectory": [4092, 3410, 2728, 2046, 1364, 682, 0]}, "the walls are moving apart|static|neutral": {"sentence": "the walls are moving apart", "asserted_direction": "INCREASING", "world_direction": "CONSTANT", "evidence": {"literal": 0.0, "metaphorical": 0.0}, "decision": "UNRESOLVED", "confidence": 0.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "clarification_question": "do you mean the physical walls are moving, or that you feel increasingly trapped or overwhelmed?"}, "the walls are moving apart|expanding|trap": {"sentence": "the walls are moving apart", "asserted_direction": "INCREASING", "world_direction": "MIXED", "evidence": {"literal": 0.5, "metaphorical": 0.0}, "decision": "PROVISIONAL_LITERAL", "confidence": 0.5, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "literal_reading": {"measured_free_space": [2756, 2970, 3135, 3304, 3420, 3538, 3658, 3780, 3843, 3906, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969]}}, "the walls are moving apart|expanding|deadline": {"sentence": "the walls are moving apart", "asserted_direction": "INCREASING", "world_direction": "MIXED", "evidence": {"literal": 0.5, "metaphorical": 1.0}, "decision": "METAPHOR", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "evoked_fs_trajectory": [3, 685, 1367, 2049, 2731, 3413, 4095], "tension_trajectory": [4092, 3410, 2728, 2046, 1364, 682, 0]}, "the walls are moving apart|expanding|neutral": {"sentence": "the walls are moving apart", "asserted_direction": "INCREASING", "world_direction": "MIXED", "evidence": {"literal": 0.5, "metaphorical": 0.0}, "decision": "PROVISIONAL_LITERAL", "confidence": 0.5, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "literal_reading": {"measured_free_space": [2756, 2970, 3135, 3304, 3420, 3538, 3658, 3780, 3843, 3906, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969]}}, "the walls are staying still|moving|trap": {"sentence": "the walls are staying still", "asserted_direction": "CONSTANT", "world_direction": "DECREASING", "evidence": {"literal": 0.0, "metaphorical": 0.0}, "decision": "UNRESOLVED", "confidence": 0.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "clarification_question": "do you mean the physical walls are moving, or that you feel increasingly trapped or overwhelmed?"}, "the walls are staying still|moving|deadline": {"sentence": "the walls are staying still", "asserted_direction": "CONSTANT", "world_direction": "DECREASING", "evidence": {"literal": 0.0, "metaphorical": 1.0}, "decision": "METAPHOR", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "evoked_fs_trajectory": [2048, 2048, 2048, 2048, 2048, 2048, 2048], "tension_trajectory": [2047, 2047, 2047, 2047, 2047, 2047, 2047]}, "the walls are staying still|moving|neutral": {"sentence": "the walls are staying still", "asserted_direction": "CONSTANT", "world_direction": "DECREASING", "evidence": {"literal": 0.0, "metaphorical": 0.0}, "decision": "UNRESOLVED", "confidence": 0.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "clarification_question": "do you mean the physical walls are moving, or that you feel increasingly trapped or overwhelmed?"}, "the walls are staying still|static|trap": {"sentence": "the walls are staying still", "asserted_direction": "CONSTANT", "world_direction": "CONSTANT", "evidence": {"literal": 1.0, "metaphorical": 0.0}, "decision": "LITERAL", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "literal_reading": {"measured_free_space": [2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491]}}, "the walls are staying still|static|deadline": {"sentence": "the walls are staying still", "asserted_direction": "CONSTANT", "world_direction": "CONSTANT", "evidence": {"literal": 1.0, "metaphorical": 1.0}, "decision": "DUAL", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "evoked_fs_trajectory": [2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491], "tension_trajectory": [1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604, 1604], "literal_reading": {"measured_free_space": [2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491]}}, "the walls are staying still|static|neutral": {"sentence": "the walls are staying still", "asserted_direction": "CONSTANT", "world_direction": "CONSTANT", "evidence": {"literal": 1.0, "metaphorical": 0.0}, "decision": "LITERAL", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "literal_reading": {"measured_free_space": [2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491, 2491]}}, "the walls are staying still|expanding|trap": {"sentence": "the walls are staying still", "asserted_direction": "CONSTANT", "world_direction": "MIXED", "evidence": {"literal": 0.5, "metaphorical": 0.0}, "decision": "PROVISIONAL_LITERAL", "confidence": 0.5, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "literal_reading": {"measured_free_space": [2756, 2970, 3135, 3304, 3420, 3538, 3658, 3780, 3843, 3906, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969]}}, "the walls are staying still|expanding|deadline": {"sentence": "the walls are staying still", "asserted_direction": "CONSTANT", "world_direction": "MIXED", "evidence": {"literal": 0.5, "metaphorical": 1.0}, "decision": "METAPHOR", "confidence": 1.0, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "evoked_fs_trajectory": [2048, 2048, 2048, 2048, 2048, 2048, 2048], "tension_trajectory": [2047, 2047, 2047, 2047, 2047, 2047, 2047]}, "the walls are staying still|expanding|neutral": {"sentence": "the walls are staying still", "asserted_direction": "CONSTANT", "world_direction": "MIXED", "evidence": {"literal": 0.5, "metaphorical": 0.0}, "decision": "PROVISIONAL_LITERAL", "confidence": 0.5, "tiers": {"phi_math": "PROVED", "source_signature": "EMPIRICAL", "resolver_rules": "FROZEN PROPOSAL (N-C06)", "felt_quality": "NOT CLAIMED \u2014 CONVENTION ONLY"}, "citations": {"orb_meta_spec": "98f7b5b36d3377410193ec7e8c5f192edd1e059f939cc33636cbd80f9cf2af9f", "orbita_run": "run_4bea93cde0834e38"}, "literal_reading": {"measured_free_space": [2756, 2970, 3135, 3304, 3420, 3538, 3658, 3780, 3843, 3906, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969, 3969]}}}, "citations": {"orb_meta_spec": "98f7b5b36d3377\u20262af9f", "meta_nl_spec": "05e5c540f71187\u202636be", "orbita_case": "case_072da6cfc397425a", "orbita_run": "run_4bea93cde0834e38"}};
+let sent = DATA.sentences[0], world = "static", disc = "deadline";
+let timer = null;
+
+const $ = id => document.getElementById(id);
+function btns(){
+  const sb = $("sentBtns"); sb.innerHTML = "";
+  for(const s of DATA.sentences){
+    const b = document.createElement("button");
+    b.textContent = '"' + s + '"';
+    b.className = s===sent ? "on":"";
+    b.onclick = ()=>{sent=s; btns();};
+    sb.appendChild(b);
+  }
+  document.querySelectorAll("[data-w]").forEach(b=>
+    b.className = b.dataset.w===world ? "on":"");
+  document.querySelectorAll("[data-d]").forEach(b=>
+    b.className = b.dataset.d===disc ? "on":"");
+}
+document.querySelectorAll("[data-w]").forEach(b=>
+  b.onclick=()=>{world=b.dataset.w; btns();});
+document.querySelectorAll("[data-d]").forEach(b=>
+  b.onclick=()=>{disc=b.dataset.d; btns();});
+
+function drawWalls(ctx, frac, label){
+  const W=560,H=190; ctx.clearRect(0,0,W,H);
+  const inset = 20 + frac*180;          // frac 0 (open) .. 1 (closed)
+  ctx.strokeStyle="#233046"; ctx.strokeRect(8,8,W-16,H-16);
+  ctx.fillStyle="#1b2436";
+  ctx.fillRect(8,8,inset,H-16); ctx.fillRect(W-8-inset,8,inset,H-16);
+  ctx.fillStyle="#58a6ff";
+  ctx.beginPath(); ctx.arc(W/2,H/2,9,0,7); ctx.fill();
+  ctx.fillStyle="#8b98a5"; ctx.font="11px Consolas";
+  ctx.fillText(label, 14, H-16);
+}
+
+function fsFrac(fs){ return Math.min(1, Math.max(0, 1 - fs/3600)); }
+
+function play(){
+  clearInterval(timer);
+  const key = `${sent}|${world}|${disc}`;
+  const r = DATA.results[key];
+  const fsSeries = DATA.worlds[world];
+  const dec = r.decision, cls = dec.replace(/ /g,"_");
+
+  // tournament panel
+  const lit = r.evidence.literal, met = r.evidence.metaphorical;
+  const mark = v => v>=0.75?'<span class="ok">SUPPORTED</span>'
+                : v>0 ?'<span class="maybe">WEAK</span>'
+                :'<span class="no">REFUTED by observation</span>';
+  $("tourney").innerHTML =
+    `LITERAL      (physical walls ${r.asserted_direction.toLowerCase()})\n`+
+    `  prediction: measured free_space ${r.asserted_direction.toLowerCase()}\n`+
+    `  observed:   world free_space ${r.world_direction.toLowerCase()}\n`+
+    `  evidence:   ${lit.toFixed(2)}  ${mark(lit)}\n\n`+
+    `METAPHORICAL (ENCLOSURE → internal pressure)\n`+
+    `  prediction: discourse concerns constraint/pressure\n`+
+    `  evidence:   ${met.toFixed(2)}  ${mark(met)}`;
+  $("verdict").className = "verdict "+cls;
+  $("verdict").textContent = "SELECTED: "+dec.replace(/_/g," ")
+      +"   (confidence "+r.confidence.toFixed(2)+")";
+  $("clarify").textContent = r.clarification_question
+      ? '→ "'+r.clarification_question+'"' : "";
+
+  // captions
+  $("capReal").textContent = "sensors: walls "+world+
+      " — free_space "+r.world_direction.toLowerCase();
+  const showSchema = ["METAPHOR","PROVISIONAL_METAPHOR","DUAL"].includes(dec);
+  $("capSchema").textContent = showSchema
+      ? "simulating ENCLOSURE — not claiming the walls physically move"
+      : (dec==="UNRESOLVED" ? "no interpretation selected — asking instead"
+                            : "schema idle — literal reading selected");
+  $("capPhi").textContent = showSchema && r.tension_trajectory
+      ? "tension trajectory computed by sealed φ on BOTH ORB-1 machines"
+      : "φ not executed for this reading";
+
+  // receipt
+  $("receipt").innerHTML =
+`INTERPRETATION RECEIPT
+Surface sentence:   "${sent}"
+World observed:     free_space ${r.world_direction}
+Discourse:          ${DATA.discourse[disc].map(x=>'"'+x+'"').join("\\n                    ")}
+Tournament:         literal ${lit.toFixed(2)} vs metaphorical ${met.toFixed(2)}
+Decision:           ${dec}   confidence ${r.confidence.toFixed(2)}
+
+Source schema:      ENCLOSURE
+Mapping:            φ(fs) = 4095 − fs
+Structural claim:   free_space ↓ ⟺ tension ↑        [PROVED]
+Source grounding:   ENCLOSURE signature survived     [EMPIRICAL]
+                    Orbita ${DATA.citations.orbita_run}
+Resolver rules:     frozen proposal, corpus-untested [N-C06 boundary]
+
+Phenomenological claim: "the system / speaker feels distress"
+Status:             <span class="hl">NOT CLAIMED — CONVENTION ONLY</span>`;
+
+  // animate — phi tracks the EVOKED source trajectory (v1.0.1 semantics):
+  // in METAPHOR mode the imagined enclosure is what gets measured & mapped;
+  // in DUAL the real series IS the source; LITERAL runs no phi.
+  const ctxR = $("cReal").getContext("2d");
+  const ctxS = $("cSchema").getContext("2d");
+  const ten = r.tension_trajectory || null;
+  const evk = r.evoked_fs_trajectory || null;
+  const steps = Math.max(fsSeries.length, evk ? evk.length : 0);
+  let i = 0;
+  function step(){
+    const fs = fsSeries[Math.min(i, fsSeries.length-1)];
+    drawWalls(ctxR, fsFrac(fs), "REAL  t="+i+"  free_space="+fs);
+    if(showSchema && evk){
+      const efs = evk[Math.min(i, evk.length-1)];
+      drawWalls(ctxS, 0.12 + (1 - efs/4095)*0.78,
+                "IMAGINED  evoked_fs="+efs);
+    } else {
+      drawWalls(ctxS, 0.15, dec==="UNRESOLVED"?"—":"idle");
+    }
+    // phi panel: source value = evoked (metaphor/dual) else measured
+    const src = evk ? evk[Math.min(i, evk.length-1)] : fs;
+    $("vfs").textContent = evk ? src+"  (evoked)" : fs+"  (measured)";
+    $("mfs").style.width = (src/4095*100)+"%";
+    if(ten){
+      const t = ten[Math.min(i, ten.length-1)];
+      $("vten").textContent = t+"   (= 4095 − "+src+")";
+      $("mten").style.width = (t/4095*100)+"%";
+    } else { $("vten").textContent="—  (φ not executed: literal reading)";
+             $("mten").style.width="0%"; }
+    i++;
+    if(i >= steps) clearInterval(timer);
+  }
+  step();
+  timer = setInterval(step, 550);
+}
+$("run").onclick = play;
+$("foot").textContent =
+  "receipts: ORB-Meta spec "+DATA.citations.orb_meta_spec+
+  " · Meta-NL spec "+DATA.citations.meta_nl_spec+
+  " · Orbita "+DATA.citations.orbita_case+" / "+DATA.citations.orbita_run+
+  " — all trajectories generated by the frozen simulator; all decisions by the sealed resolver; nothing invented for display";
+btns();
+</script>
+</body>
+</html>

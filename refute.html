@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="State a rule about space. The machine searches all 16,516,096 configurations and either kills it or proves it. Including the one its author got wrong.">
+<title>State a rule. Watch it get killed.</title>
+<style>
+  :root{
+    --paper:#f6f7f5; --panel:#fff; --sunk:#edefed;
+    --ink:#10161a; --soft:#4a565c; --faint:#78858b; --rule:#dbe0dd;
+    --proved:#2e7d5b; --killed:#c25b4a; --note:#b07d28;
+    --serif:'Charter','Bitstream Charter','Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+    --mono:'SFMono-Regular','JetBrains Mono','Cascadia Code',Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--paper:#0c1512;--panel:#111e1a;--sunk:#0a1210;--ink:#e7ede9;
+          --soft:#9aaba3;--faint:#71827b;--rule:#233129;
+          --proved:#5bbd8d;--killed:#e38472;--note:#d5a34c}
+  }
+  :root[data-theme="dark"]{--paper:#0c1512;--panel:#111e1a;--sunk:#0a1210;
+    --ink:#e7ede9;--soft:#9aaba3;--faint:#71827b;--rule:#233129;
+    --proved:#5bbd8d;--killed:#e38472;--note:#d5a34c}
+  :root[data-theme="light"]{--paper:#f6f7f5;--panel:#fff;--sunk:#edefed;
+    --ink:#10161a;--soft:#4a565c;--faint:#78858b;--rule:#dbe0dd;
+    --proved:#2e7d5b;--killed:#c25b4a;--note:#b07d28}
+
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);
+       font-size:16px;line-height:1.6}
+  .wrap{max-width:47rem;margin:0 auto;padding:clamp(1.6rem,4vw,3rem) 1.1rem 4rem;
+        display:flex;flex-direction:column;gap:1.4rem}
+  .eyebrow{font-family:var(--mono);font-size:.63rem;letter-spacing:.16em;
+           text-transform:uppercase;color:var(--faint)}
+  h1{margin:.35rem 0 0;font-size:clamp(1.65rem,4.6vw,2.35rem);line-height:1.1;
+     font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+  .deck{margin:0;color:var(--soft);font-size:1.03rem;text-wrap:balance}
+  .card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:1.05rem}
+  h2{font-family:var(--mono);font-size:.63rem;letter-spacing:.14em;text-transform:uppercase;
+     color:var(--faint);margin:0 0 .8rem;font-weight:600}
+
+  .claim{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;
+         font-family:var(--mono);font-size:.95rem}
+  select{font-family:var(--mono);font-size:.9rem;background:var(--sunk);color:var(--ink);
+         border:1px solid var(--rule);border-radius:6px;padding:.45em .6em}
+  select:focus-visible{outline:2px solid var(--proved);outline-offset:2px}
+  .kw{color:var(--faint);font-size:.8rem;letter-spacing:.08em}
+  button{font-family:var(--mono);font-size:.75rem;letter-spacing:.06em;font-weight:600;
+         background:var(--proved);color:var(--paper);border:0;border-radius:7px;
+         padding:.7em 1.2em;cursor:pointer}
+  button:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.55;cursor:progress}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .presets{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.9rem}
+  .chip{font-family:var(--mono);font-size:.68rem;background:var(--sunk);color:var(--soft);
+        border:1px solid var(--rule);border-radius:6px;padding:.4em .6em;cursor:pointer}
+  .chip:hover{border-color:var(--proved);color:var(--proved)}
+
+  #out{margin-top:1rem;border-radius:9px;border:1px solid var(--rule);
+       background:var(--sunk);padding:.95rem 1.05rem;font-family:var(--mono);
+       font-size:.78rem;line-height:1.7;white-space:pre-wrap;color:var(--soft);
+       overflow-x:auto}
+  #out.killed{border-color:var(--killed);color:var(--killed);
+              background:color-mix(in srgb,var(--killed) 8%,transparent)}
+  #out.proved{border-color:var(--proved);color:var(--proved);
+              background:color-mix(in srgb,var(--proved) 8%,transparent)}
+  #out b{display:block;font-size:.92rem;letter-spacing:.05em;margin-bottom:.4rem}
+
+  dl{margin:0;display:grid;grid-template-columns:7.5rem 1fr;gap:.45rem 1rem;
+     font-size:.9rem}
+  dt{font-family:var(--mono);font-size:.78rem;color:var(--proved);font-weight:600}
+  dd{margin:0;color:var(--soft)}
+  @media (max-width:34rem){dl{grid-template-columns:1fr;gap:.15rem}
+    dd{margin-bottom:.5rem}}
+  p{margin:0}
+  code{font-family:var(--mono);font-size:.86em;background:var(--sunk);
+       padding:.1em .35em;border-radius:4px}
+  .story p + p{margin-top:.7rem}
+  footer{font-family:var(--mono);font-size:.65rem;color:var(--faint);line-height:1.75;
+         border-top:1px solid var(--rule);padding-top:1rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">ORB-Space · exhaustive falsification</div>
+    <h1>State a rule. Watch it get killed.</h1>
+  </header>
+
+  <p class="deck">These ten spatial predicates have exact integer definitions.
+  Assert any rule you like about them, and the machine will search
+  <strong>every one of 16,516,096 configurations</strong> for a counterexample.
+  If one exists it will find it. If none exists, that is a proof for this
+  fragment — not an opinion about it.</p>
+
+  <div class="card">
+    <h2>Your claim</h2>
+    <div class="claim">
+      <span class="kw">IF</span>
+      <select id="p"></select>
+      <span class="kw">THEN</span>
+      <select id="neg">
+        <option value="1">is</option>
+        <option value="0">is NOT</option>
+      </select>
+      <select id="q"></select>
+    </div>
+    <div class="presets">
+      <span class="chip" data-p="in" data-n="0" data-q="far">in ⇒ not far &nbsp;(the author's mistake)</span>
+      <span class="chip" data-p="on" data-n="1" data-q="touching">on ⇒ touching</span>
+      <span class="chip" data-p="near" data-n="0" data-q="far">near ⇒ not far</span>
+      <span class="chip" data-p="in" data-n="1" data-q="near">in ⇒ near</span>
+      <span class="chip" data-p="on" data-n="1" data-q="above">on ⇒ above</span>
+    </div>
+    <div style="margin-top:1rem">
+      <button id="go">try to refute it</button>
+    </div>
+    <div id="out">Pick a rule and press the button. Nothing is precomputed —
+the search runs in your browser, on your machine.</div>
+  </div>
+
+  <div class="card">
+    <h2>The predicates, exactly</h2>
+    <dl>
+      <dt>left_of(a,b)</dt><dd>xa &lt; xb</dd>
+      <dt>right_of(a,b)</dt><dd>xa &gt; xb</dd>
+      <dt>above(a,b)</dt><dd>ya &lt; yb</dd>
+      <dt>below(a,b)</dt><dd>ya &gt; yb</dd>
+      <dt>near(a,b)</dt><dd>centre distance² &lt; 64</dd>
+      <dt>far(a,b)</dt><dd>centre distance² &gt; 576</dd>
+      <dt>touching(a,b)</dt><dd>0 &lt; distance² ≤ (ra + rb)²</dd>
+      <dt>on(a,b)</dt><dd>touching(a,b) and ya &lt; yb</dd>
+      <dt>in(a,b)</dt><dd>|xa − xb| ≤ rb and |ya − yb| ≤ rb</dd>
+    </dl>
+    <p style="margin-top:.9rem;font-size:.88rem;color:var(--soft)">Note that
+    <code>in</code> is a square box of half-width <code>rb</code> about the
+    container's centre, while <code>near</code> and <code>far</code> measure
+    centre-to-centre distance. Those are different things, and that difference
+    is what caught the author out.</p>
+  </div>
+
+  <div class="card story">
+    <h2>Why this page exists</h2>
+    <p>When the spatial specification was frozen, it asserted that if something
+    is inside a container it cannot be far from it. That seemed obviously true.
+    A human wrote it down as an invariant.</p>
+    <p>The verification suite refuted it. A point can sit inside a large box and
+    still be far from the middle of that box — containment and proximity are
+    independent. The claim was preserved rather than deleted, the specification
+    was corrected, and the discovered fact was promoted to a new positive claim.</p>
+    <p>Try the first preset to watch that happen. Then try your own rule,
+    which is the part that actually matters — the machine has no idea whether
+    you are its author, and it does not care.</p>
+  </div>
+
+  <div class="card">
+    <h2>What this page is, and what it is not</h2>
+    <p style="font-size:.92rem;color:var(--soft)">The search here is genuinely
+    exhaustive over the space that matters: every binary predicate above depends
+    only on <code>dx</code>, <code>dy</code>, <code>ra</code> and <code>rb</code>,
+    so scanning all 127 × 127 × 32 × 32 combinations covers every distinguishable
+    configuration on the 64 × 64 grid. Nothing is sampled and nothing is cached.
+    <br><br>
+    But this is a JavaScript reimplementation of the same integer rules, run in
+    your browser. <strong>It is not the sealed system.</strong> The original
+    verification ran on two independently written machines whose entire memory
+    had to match, checked against a separately written oracle. That is what
+    makes the original result trustworthy; this page is what makes it
+    <em>checkable</em>. Those are different claims, and I would rather you hold
+    me to the smaller one.</p>
+  </div>
+
+  <footer>
+    ORB-Space predicates, NEAR2 = 64, FAR2 = 576 · claim S-C11 refuted → S-C12 proved
+    · original spec sha256 3c64b840c7c58e59…<br>
+    <code>between</code> is ternary and is excluded here; the other nine are complete.
+  </footer>
+</div>
+
+<script>
+const NEAR2 = 64, FAR2 = 576;
+const NAMES = ["left_of","right_of","above","below","near","far","touching","on","in"];
+
+// Every binary predicate is a function of (dx, dy, ra, rb) alone, where
+// dx = xa - xb and dy = ya - yb. That is why the whole space is searchable.
+function ev(name, dx, dy, ra, rb){
+  const d2 = dx*dx + dy*dy;
+  switch(name){
+    case "left_of":  return dx < 0 ? 1 : 0;
+    case "right_of": return dx > 0 ? 1 : 0;
+    case "above":    return dy < 0 ? 1 : 0;
+    case "below":    return dy > 0 ? 1 : 0;
+    case "near":     return d2 < NEAR2 ? 1 : 0;
+    case "far":      return d2 > FAR2 ? 1 : 0;
+    case "touching": return (d2 > 0 && d2 <= (ra+rb)*(ra+rb)) ? 1 : 0;
+    case "on":       return (d2 > 0 && d2 <= (ra+rb)*(ra+rb) && dy < 0) ? 1 : 0;
+    case "in":       return (Math.abs(dx) <= rb && Math.abs(dy) <= rb) ? 1 : 0;
+  }
+  return 0;
+}
+
+for(const s of [document.getElementById("p"), document.getElementById("q")]){
+  s.innerHTML = NAMES.map(n => `<option value="${n}">${n}(a,b)</option>`).join("");
+}
+document.getElementById("p").value = "in";
+document.getElementById("q").value = "far";
+document.getElementById("neg").value = "0";
+
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+  document.getElementById("p").value = c.dataset.p;
+  document.getElementById("neg").value = c.dataset.n;
+  document.getElementById("q").value = c.dataset.q;
+  run();
+});
+
+function coords(dx, dy, ra, rb){
+  const xa = dx >= 0 ? dx : 0, xb = dx >= 0 ? 0 : -dx;
+  const ya = dy >= 0 ? dy : 0, yb = dy >= 0 ? 0 : -dy;
+  return {xa, ya, ra, xb, yb, rb};
+}
+
+function run(){
+  const P = document.getElementById("p").value;
+  const Q = document.getElementById("q").value;
+  const want = +document.getElementById("neg").value;   // 1 = Q must hold
+  const out = document.getElementById("out");
+  const btn = document.getElementById("go");
+  const text = `${P}(a,b) ⇒ ${want ? "" : "not "}${Q}(a,b)`;
+
+  btn.disabled = true;
+  out.className = "";
+  out.textContent = "searching all 16,516,096 configurations…";
+
+  setTimeout(() => {
+    let checked = 0, hit = null;
+    outer:
+    for(let ra = 0; ra <= 31; ra++)
+    for(let rb = 0; rb <= 31; rb++)
+    for(let dx = -63; dx <= 63; dx++)
+    for(let dy = -63; dy <= 63; dy++){
+      checked++;
+      if(ev(P, dx, dy, ra, rb) !== 1) continue;
+      if(ev(Q, dx, dy, ra, rb) === want) continue;
+      hit = coords(dx, dy, ra, rb); break outer;
+    }
+
+    if(hit){
+      const dx = hit.xa - hit.xb, dy = hit.ya - hit.yb;
+      const d2 = dx*dx + dy*dy;
+      out.className = "killed";
+      out.innerHTML = "<b>REFUTED</b>" +
+`your claim:   ${text}
+
+counterexample found after ${checked.toLocaleString()} configurations:
+  a = (x ${hit.xa}, y ${hit.ya}, r ${hit.ra})
+  b = (x ${hit.xb}, y ${hit.yb}, r ${hit.rb})
+
+  ${P}(a,b) = 1
+  ${Q}(a,b) = ${ev(Q, dx, dy, hit.ra, hit.rb)}   (your rule requires ${want})
+
+  |dx| = ${Math.abs(dx)}   |dy| = ${Math.abs(dy)}   distance² = ${d2}
+  NEAR2 = 64, FAR2 = 576, (ra+rb)² = ${(hit.ra+hit.rb)**2}
+
+check the arithmetic yourself. the rule is false.`;
+    } else {
+      out.className = "proved";
+      out.innerHTML = "<b>SURVIVES</b>" +
+`your claim:   ${text}
+
+no counterexample exists. all ${checked.toLocaleString()} configurations
+were checked — the space is finite and it was searched exhaustively,
+not sampled.
+
+for this fragment, that is a proof rather than an absence of evidence.`;
+    }
+    btn.disabled = false;
+  }, 30);
+}
+document.getElementById("go").onclick = run;
+</script>
+</body>
+</html>
