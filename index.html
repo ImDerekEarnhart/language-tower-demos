@@ -38,7 +38,14 @@
 
   .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(6rem,1fr));
         gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:8px;
-        overflow:hidden}
+        overflow:hidden;text-decoration:none;color:inherit;
+        transition:border-color .15s}
+  a.figs:hover{border-color:var(--accent);background:var(--accent)}
+  a.figs:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .auditlink{font-family:var(--mono);font-size:.67rem;color:var(--faint);
+        text-decoration:none;letter-spacing:.03em;margin-top:-.85rem;
+        display:block;line-height:1.6}
+  .auditlink:hover{color:var(--accent)}
   .fig{background:var(--paper);padding:.85rem .75rem}
   .fig b{display:block;font-family:var(--mono);font-size:1.35rem;font-weight:600;
          letter-spacing:-.03em;font-variant-numeric:tabular-nums}
@@ -76,15 +83,19 @@
 
   <p class="deck">A language system built from raw machine operations upward, in
   which every word earns its meaning as an executable proof — and which refuses,
-  out loud, whenever it cannot. These pages run in your browser. Nothing is
-  precomputed and nothing phones home.</p>
+  out loud, whenever it cannot. Everything here runs locally and nothing phones
+  home. The refuter performs its exhaustive search live in your browser; the two
+  receipt demonstrations replay frozen results while recomputing the visible
+  arithmetic as you interact with them.</p>
 
-  <div class="figs">
+  <a class="figs" href="methodology.html" title="How these numbers are counted">
     <div class="fig"><b>29</b><span>sealed releases</span></div>
-    <div class="fig"><b>372</b><span>proved claims</span></div>
-    <div class="fig"><b>41</b><span>recorded limits</span></div>
+    <div class="fig"><b>327</b><span>proved claims</span></div>
+    <div class="fig"><b>35</b><span>recorded limits</span></div>
     <div class="fig"><b>0</b><span>refutations open</span></div>
-  </div>
+  </a>
+  <a class="auditlink" href="methodology.html">what counts as a release, a claim,
+  a limit — and the per-layer breakdown →</a>
 
   <a class="card" href="refute.html">
     <span class="tag">Test it yourself</span>

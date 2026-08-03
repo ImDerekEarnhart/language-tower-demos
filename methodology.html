@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="What counts as a release, a claim, and a recorded limit in the Language Tower — with the per-layer breakdown behind the headline numbers.">
+<title>How the numbers are counted</title>
+<style>
+  :root{--paper:#f6f7f5;--panel:#fff;--sunk:#edefed;--ink:#10161a;--soft:#4a565c;
+    --faint:#78858b;--rule:#dbe0dd;--proved:#2e7d5b;--rec:#b07d28;
+    --serif:'Charter','Bitstream Charter','Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+    --mono:'SFMono-Regular','JetBrains Mono','Cascadia Code',Menlo,Consolas,monospace}
+  @media (prefers-color-scheme:dark){:root{--paper:#0c1512;--panel:#111e1a;
+    --sunk:#0a1210;--ink:#e7ede9;--soft:#9aaba3;--faint:#71827b;--rule:#233129;
+    --proved:#5bbd8d;--rec:#d5a34c}}
+  :root[data-theme="dark"]{--paper:#0c1512;--panel:#111e1a;--sunk:#0a1210;
+    --ink:#e7ede9;--soft:#9aaba3;--faint:#71827b;--rule:#233129;--proved:#5bbd8d;--rec:#d5a34c}
+  :root[data-theme="light"]{--paper:#f6f7f5;--panel:#fff;--sunk:#edefed;--ink:#10161a;
+    --soft:#4a565c;--faint:#78858b;--rule:#dbe0dd;--proved:#2e7d5b;--rec:#b07d28}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);
+    font-size:16px;line-height:1.62}
+  .wrap{max-width:44rem;margin:0 auto;padding:clamp(1.5rem,4vw,3rem) 1.1rem 4rem;
+    display:flex;flex-direction:column;gap:1.4rem}
+  .back{font-family:var(--mono);font-size:.68rem;color:var(--faint);
+    text-decoration:none;letter-spacing:.05em}
+  .back:hover{color:var(--proved)}
+  h1{margin:.3rem 0 0;font-size:clamp(1.55rem,4.3vw,2.15rem);line-height:1.12;
+    font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+  .deck{margin:0;color:var(--soft);font-size:1.02rem;text-wrap:balance}
+  .card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:1.05rem}
+  h2{font-family:var(--mono);font-size:.63rem;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--faint);margin:0 0 .8rem;font-weight:600}
+  dl{margin:0;display:grid;grid-template-columns:9rem 1fr;gap:.7rem 1rem}
+  dt{font-family:var(--mono);font-size:.76rem;color:var(--proved);font-weight:600}
+  dd{margin:0;font-size:.94rem;color:var(--soft)}
+  @media (max-width:34rem){dl{grid-template-columns:1fr;gap:.2rem}dd{margin-bottom:.7rem}}
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:27rem}
+  th{font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--faint);text-align:left;padding:.4rem .6rem;border-bottom:1px solid var(--rule);font-weight:600}
+  td{padding:.4rem .6rem;border-bottom:1px solid var(--rule);color:var(--soft)}
+  td:first-child{font-family:var(--mono);font-size:.8rem;color:var(--ink);font-weight:600}
+  td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+  td.p{color:var(--proved)} td.r{color:var(--rec)}
+  tfoot td{font-weight:700;color:var(--ink);border-top:2px solid var(--rule);border-bottom:0}
+  p{margin:0} .card p + p{margin-top:.7rem}
+  code{font-family:var(--mono);font-size:.86em;background:var(--sunk);padding:.1em .35em;border-radius:4px}
+  footer{font-family:var(--mono);font-size:.65rem;color:var(--faint);line-height:1.8;
+    border-top:1px solid var(--rule);padding-top:1rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./">← Language Tower</a>
+  <header>
+    <h1>How the numbers are counted</h1>
+  </header>
+  <p class="deck">The landing page shows four figures. Here is what each one
+  means and where it comes from, so you can decide whether they are worth
+  anything.</p>
+
+  <div class="card">
+    <h2>Definitions</h2>
+    <dl>
+      <dt>release</dt>
+      <dd>A sealed, versioned directory. Once sealed its files are frozen and
+      hashed; later work supersedes a release rather than editing it.</dd>
+      <dt>claim</dt>
+      <dd>A statement written down <em>before</em> the verification run, then
+      checked by it. Claims are not written after seeing results.</dd>
+      <dt>proved</dt>
+      <dd>Status <code>PROVED_FINITE</code> — verified by exhausting a finite
+      domain, not by sampling it. Finite exhaustion is the only proof standard
+      used here, which is exactly why the domains are kept small.</dd>
+      <dt>recorded</dt>
+      <dd>Status <code>RECORDED</code> — a known limit, a thing the system
+      cannot currently do, or a negative result. These are published rather
+      than omitted, which is why the count rises over time instead of falling.</dd>
+      <dt>open refutation</dt>
+      <dd>A claim shown false and not yet resolved. Refuted claims are
+      preserved with their counterexample and the specification is corrected;
+      the claim is never quietly deleted.</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2>Per layer, from the ledgers</h2>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>layer</th><th>subject</th><th style="text-align:right">claims</th>
+      <th style="text-align:right">proved</th><th style="text-align:right">recorded</th></tr></thead>
+      <tbody>
+    <tr><td>L0</td><td>the machine itself</td><td class="n">58</td><td class="n p">58</td><td class="n r">0</td></tr>
+    <tr><td>L1</td><td>arithmetic</td><td class="n">18</td><td class="n p">18</td><td class="n r">0</td></tr>
+    <tr><td>L2</td><td>memory</td><td class="n">13</td><td class="n p">13</td><td class="n r">0</td></tr>
+    <tr><td>L3</td><td>control flow</td><td class="n">8</td><td class="n p">8</td><td class="n r">0</td></tr>
+    <tr><td>L4</td><td>the first words</td><td class="n">8</td><td class="n p">8</td><td class="n r">0</td></tr>
+    <tr><td>L5</td><td>nouns and adjectives</td><td class="n">62</td><td class="n p">62</td><td class="n r">0</td></tr>
+    <tr><td>L6</td><td>verbs</td><td class="n">8</td><td class="n p">8</td><td class="n r">0</td></tr>
+    <tr><td>L7</td><td>the definitional core</td><td class="n">19</td><td class="n p">18</td><td class="n r">1</td></tr>
+    <tr><td>L8</td><td>types, parts, causes</td><td class="n">24</td><td class="n p">20</td><td class="n r">4</td></tr>
+    <tr><td>L9</td><td>the speakable grammar</td><td class="n">22</td><td class="n p">16</td><td class="n r">6</td></tr>
+    <tr><td>L10</td><td>the definition compiler</td><td class="n">13</td><td class="n p">10</td><td class="n r">3</td></tr>
+    <tr><td>L11</td><td>age and function</td><td class="n">16</td><td class="n p">12</td><td class="n r">4</td></tr>
+    <tr><td>L12</td><td>types and tokens</td><td class="n">12</td><td class="n p">9</td><td class="n r">3</td></tr>
+    <tr><td>L13</td><td>proper names and reference</td><td class="n">14</td><td class="n p">11</td><td class="n r">3</td></tr>
+    <tr><td>INVARIANCE</td><td>what it cannot know about itself</td><td class="n">12</td><td class="n p">9</td><td class="n r">3</td></tr>
+    <tr><td>IRONY</td><td>sarcasm as involution</td><td class="n">14</td><td class="n p">11</td><td class="n r">3</td></tr>
+    <tr><td>META</td><td>metaphor</td><td class="n">15</td><td class="n p">12</td><td class="n r">3</td></tr>
+    <tr><td>META2</td><td>the metaphor family</td><td class="n">14</td><td class="n p">12</td><td class="n r">2</td></tr>
+    <tr><td>SPACE</td><td>2D space</td><td class="n">12</td><td class="n p">12</td><td class="n r">0</td></tr>
+      </tbody>
+      <tfoot><tr><td>total</td><td>19 layers</td><td class="n">362</td>
+      <td class="n">327</td><td class="n">35</td></tr></tfoot>
+    </table>
+    </div>
+    <p style="margin-top:.9rem;font-size:.88rem">Across 29 sealed
+    releases. Every row is read directly from that layer's status ledger by a
+    script; none of these numbers is typed by hand.</p>
+  </div>
+
+  <div class="card">
+    <h2>Why this page exists</h2>
+    <p>The first version of the landing page carried four hand-typed figures.
+    Two of them were wrong — the proved and recorded counts were overstated.
+    Nobody caught it in review; a reader asked what the numbers meant, and
+    checking the question against the ledgers is what exposed the error.</p>
+    <p>They are now generated by a script that reads the ledgers and rewrites
+    the landing page, so the figures cannot drift from the thing they describe.
+    That is a smaller and duller safeguard than the verification system itself,
+    and it is the one that was actually missing.</p>
+  </div>
+
+  <footer>
+    Generated by <code>gen_methodology.py</code> from the sealed status ledgers.
+  </footer>
+</div>
+</body>
+</html>

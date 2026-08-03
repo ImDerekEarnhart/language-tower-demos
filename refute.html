@@ -30,6 +30,14 @@
        font-size:16px;line-height:1.6}
   .wrap{max-width:47rem;margin:0 auto;padding:clamp(1.6rem,4vw,3rem) 1.1rem 4rem;
         display:flex;flex-direction:column;gap:1.4rem}
+  .back{font-family:var(--mono);font-size:.68rem;color:var(--faint);
+        text-decoration:none;letter-spacing:.05em}
+  .back:hover{color:var(--proved)}
+  .prog{height:3px;background:var(--rule);border-radius:2px;overflow:hidden;
+        margin-top:.7rem;display:none}
+  .prog.on{display:block}
+  .prog i{display:block;height:100%;width:0;background:var(--proved);
+          transition:width .12s linear}
   .eyebrow{font-family:var(--mono);font-size:.63rem;letter-spacing:.16em;
            text-transform:uppercase;color:var(--faint)}
   h1{margin:.35rem 0 0;font-size:clamp(1.65rem,4.6vw,2.35rem);line-height:1.1;
@@ -83,12 +91,14 @@
 <body>
 <div class="wrap">
 
+  <a class="back" href="./">← Language Tower</a>
+
   <header>
     <div class="eyebrow">ORB-Space · exhaustive falsification</div>
     <h1>State a rule. Watch it get killed.</h1>
   </header>
 
-  <p class="deck">These ten spatial predicates have exact integer definitions.
+  <p class="deck">These nine binary spatial predicates have exact integer definitions.
   Assert any rule you like about them, and the machine will search
   <strong>every one of 16,516,096 configurations</strong> for a counterexample.
   If one exists it will find it. If none exists, that is a proof for this
@@ -116,6 +126,7 @@
     <div style="margin-top:1rem">
       <button id="go">try to refute it</button>
     </div>
+    <div class="prog" id="prog"><i></i></div>
     <div id="out">Pick a rule and press the button. Nothing is precomputed —
 the search runs in your browser, on your machine.</div>
   </div>
@@ -220,21 +231,34 @@ function coords(dx, dy, ra, rb){
   return {xa, ya, ra, xb, yb, rb};
 }
 
-function run(){
-  const P = document.getElementById("p").value;
-  const Q = document.getElementById("q").value;
-  const want = +document.getElementById("neg").value;   // 1 = Q must hold
-  const out = document.getElementById("out");
-  const btn = document.getElementById("go");
-  const text = `${P}(a,b) ⇒ ${want ? "" : "not "}${Q}(a,b)`;
+// The search runs in a Worker so an exhaustively-surviving claim cannot freeze
+// the page — on a phone the full scan is long enough to be felt. The worker is
+// built from a Blob, so this file stays self-contained and works from file://.
+const WORKER_SRC = `
+const NEAR2 = ${NEAR2}, FAR2 = ${FAR2};
+${ev.toString()}
+onmessage = e => {
+  const {P, Q, want} = e.data;
+  let checked = 0;
+  for(let ra = 0; ra <= 31; ra++){
+    for(let rb = 0; rb <= 31; rb++)
+    for(let dx = -63; dx <= 63; dx++)
+    for(let dy = -63; dy <= 63; dy++){
+      checked++;
+      if(ev(P, dx, dy, ra, rb) !== 1) continue;
+      if(ev(Q, dx, dy, ra, rb) === want) continue;
+      postMessage({done: true, checked, dx, dy, ra, rb});
+      return;
+    }
+    postMessage({progress: (ra + 1) / 32, checked});
+  }
+  postMessage({done: true, checked, dx: null});
+};`;
 
-  btn.disabled = true;
-  out.className = "";
-  out.textContent = "searching all 16,516,096 configurations…";
-
-  setTimeout(() => {
-    let checked = 0, hit = null;
-    outer:
+let worker = null;
+function search(P, Q, want, onProgress, onDone){
+  if(typeof Worker === "undefined"){          // no Worker: run inline
+    let checked = 0;
     for(let ra = 0; ra <= 31; ra++)
     for(let rb = 0; rb <= 31; rb++)
     for(let dx = -63; dx <= 63; dx++)
@@ -242,8 +266,41 @@ function run(){
       checked++;
       if(ev(P, dx, dy, ra, rb) !== 1) continue;
       if(ev(Q, dx, dy, ra, rb) === want) continue;
-      hit = coords(dx, dy, ra, rb); break outer;
+      return onDone({checked, dx, dy, ra, rb});
     }
+    return onDone({checked, dx: null});
+  }
+  if(worker) worker.terminate();
+  worker = new Worker(URL.createObjectURL(
+    new Blob([WORKER_SRC], {type: "application/javascript"})));
+  worker.onmessage = e => {
+    if(e.data.done){ worker.terminate(); worker = null; onDone(e.data); }
+    else onProgress(e.data.progress);
+  };
+  worker.postMessage({P, Q, want});
+}
+
+function run(){
+  const P = document.getElementById("p").value;
+  const Q = document.getElementById("q").value;
+  const want = +document.getElementById("neg").value;   // 1 = Q must hold
+  const out = document.getElementById("out");
+  const btn = document.getElementById("go");
+  const prog = document.getElementById("prog");
+  const text = `${P}(a,b) ⇒ ${want ? "" : "not "}${Q}(a,b)`;
+
+  btn.disabled = true;
+  out.className = "";
+  out.textContent = "searching all 16,516,096 configurations…";
+  prog.className = "prog on";
+  prog.firstElementChild.style.width = "0%";
+
+  search(P, Q, want,
+    f => { prog.firstElementChild.style.width = (f * 100).toFixed(1) + "%"; },
+    res => {
+    prog.className = "prog";
+    const checked = res.checked;
+    const hit = res.dx === null ? null : coords(res.dx, res.dy, res.ra, res.rb);
 
     if(hit){
       const dx = hit.xa - hit.xb, dy = hit.ya - hit.yb;
@@ -275,7 +332,7 @@ not sampled.
 for this fragment, that is a proof rather than an absence of evidence.`;
     }
     btn.disabled = false;
-  }, 30);
+  });
 }
 document.getElementById("go").onclick = run;
 </script>
